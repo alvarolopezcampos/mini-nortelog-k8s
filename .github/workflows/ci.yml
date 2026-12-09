@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  K3D_VERSION: v5.7.5
+  KUBECTL_VERSION: v1.31.5
+  KUBECONFORM_VERSION: v0.6.7
+
+jobs:
+  validar:
+    name: Validar
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar el código con todo el historial
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: yamllint
+        run: |
+          pipx install yamllint
+          yamllint .
+
+      - name: Instalar kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: ${{ env.KUBECTL_VERSION }}
+
+      - name: kubeconform
+        run: |
+          curl -sSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar xz kubeconform
+          kubectl kustomize k8s/ | ./kubeconform -strict -summary -ignore-missing-schemas
+
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
+
+  desplegar:
+    name: Desplegar en k3d
+    needs: validar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Instalar kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: ${{ env.KUBECTL_VERSION }}
+
+      - name: Instalar k3d
+        run: curl -s https://raw.githubusercontent.com/k3d-io/k3d/main/install.sh | TAG=${K3D_VERSION} bash
+
+      - name: Versiones
+        run: |
+          docker version --format 'Docker {{.Server.Version}}'
+          k3d version
+          kubectl version --client
+
+      - name: Crear el clúster
+        run: make cluster
+
+      - name: Crear el Secret desde .env.example
+        run: |
+          cp .env.example .env
+          make secret
+
+      - name: Desplegar y esperar a que esté listo
+        run: make deploy
+
+      - name: Comprobar con curl los 3 servicios
+        run: |
+          make test
+          curl -s -H "Host: envios.nortelog.localhost" http://localhost:8080 | grep Hostname
+
+      - name: Estado del clúster si algo falla
+        if: failure()
+        run: |
+          kubectl get all,ingress,pvc -n mini-nortelog -o wide
+          kubectl get events -n mini-nortelog --sort-by=.lastTimestamp
+
+      - name: Borrar el clúster
+        if: always()
+        run: make destroy
