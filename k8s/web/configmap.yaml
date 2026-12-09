@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-index
+  labels:
+    app: web
+    part-of: mini-nortelog
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>NorteLog</title>
+      <style>
+        body { font-family: Arial, sans-serif; background: #0f2a43; color: #fff;
+               display: flex; align-items: center; justify-content: center;
+               min-height: 100vh; margin: 0; text-align: center; }
+        h1 { font-size: 3rem; margin-bottom: 0.5rem; }
+        p  { font-size: 1.2rem; color: #b7c9db; margin: 0.3rem 0; }
+      </style>
+    </head>
+    <body>
+      <main>
+        <h1>NorteLog</h1>
+        <p>Logística y envíos para el norte</p>
+        <p>Proyecto formativo de Álvaro López Campos (2º ASIR)</p>
+        <p>9 de diciembre de 2026</p>
+      </main>
+    </body>
+    </html>
