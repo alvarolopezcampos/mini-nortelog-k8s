@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: corporate-web
+  namespace: nortelog
+data:
+  index.html: |
+    <!doctype html>
+    <html lang="es">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Nortelog | Logística y seguimiento</title>
+      <style>
+        body { font: 1.1rem system-ui, sans-serif; margin: 3rem auto; max-width: 48rem; padding: 0 1rem; color: #172554; }
+        h1 { color: #0f766e; }
+        a { color: #0f766e; }
+      </style>
+    </head>
+    <body>
+      <h1>Nortelog</h1>
+      <p>Movemos tu negocio. Consulta el estado de tus envíos.</p>
+      <p>Prueba de seguimiento: <a href="/api/shipments/NL-1001">NL-1001</a></p>
+    </body>
+    </html>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: corporate-web
+  namespace: nortelog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: corporate-web
+  template:
+    metadata:
+      labels:
+        app: corporate-web
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - name: http
+              containerPort: 80
+          volumeMounts:
+            - name: web-content
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+      volumes:
+        - name: web-content
+          configMap:
+            name: corporate-web
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: corporate-web
+  namespace: nortelog
+spec:
+  selector:
+    app: corporate-web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
