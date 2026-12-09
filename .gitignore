@@ -1,0 +1,16 @@
+# Credenciales reales: nunca a Git
+.env
+*.env
+!.env.example
+
+# Kubeconfig: contiene credenciales de administrador del clúster
+kubeconfig
+kubeconfig*
+*.kubeconfig
+.kube/
+
+# Varios
+*.log
+.DS_Store
+.vscode/
+.idea/
