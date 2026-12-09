@@ -11,7 +11,7 @@ spec:
     - host: web.nortelog.localhost
       http:
         paths:
-          - path: / 
+          - path: /
             pathType: Prefix
             backend:
               service:
